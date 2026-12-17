@@ -1,0 +1,15 @@
+[project]
+name = "nour-moteur"
+version = "0.1.0"
+description = "Analyse de récitation coranique (écarts probables de prononciation et de tajwid) pour Nour"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.scripts]
+nour-analyse = "nour_moteur.cli:main"
+
+[tool.setuptools]
+packages = ["nour_moteur"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
