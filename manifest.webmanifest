@@ -1,0 +1,14 @@
+{
+  "name": "Nour · Récitation du Coran",
+  "short_name": "Nour",
+  "description": "Réciter et mémoriser le Coran gratuitement, avec vérification mot à mot.",
+  "lang": "fr",
+  "start_url": "./#reciter",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c3b34",
+  "theme_color": "#0c3b34",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
