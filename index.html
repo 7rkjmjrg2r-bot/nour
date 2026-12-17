@@ -463,7 +463,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
       <p class="note">Traductions du sens chargées depuis QuranEnc.com, puis gardées sur l'appareil pour une utilisation hors connexion. La phonétique est générée par Nour à partir du texte arabe ; en mémorisation, elle reste floutée jusqu'à ce que le verset soit récité (touche-la pour la voir).</p>
     </div>
     <label class="tog">Mémorisation : 1er mot de chaque verset visible<input type="checkbox" id="optFirst"></label>
-    <label class="tog">Vibrer en cas d'erreur<input type="checkbox" id="optVib"></label>
+    <label class="tog">Vibrer à chaque erreur ou oubli<input type="checkbox" id="optVib"></label>
+    <label class="tog">Petit son à chaque erreur (si la vibration ne marche pas)<input type="checkbox" id="optBeep"></label>
+    <div class="row" style="margin:-2px 0 6px"><button class="btn" id="vibTest">Tester la vibration</button></div>
+    <p class="note" id="vibNote"></p>
     <div class="set"><span class="sl">Vu-mètre du micro</span>
       <select id="meterSel" class="btn" style="width:100%;justify-content:flex-start">
         <option value="auto">Automatique (recommandé)</option>
@@ -495,7 +498,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <script>
 {
-const APP_VERSION = '5c76b187ec';
+const APP_VERSION = 'f8f52cdfaa';
 /* ---------- utilitaires ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -534,20 +537,48 @@ function lev(a, b) {
   }
   return prev[n];
 }
-const tol = L => L <= 2 ? 0 : L <= 5 ? 1 : L <= 8 ? 2 : 3;
+/* Distance pondérée : les confusions typiques de la reconnaissance vocale (lettres proches à l'oreille,
+   voyelles longues, lam assimilé) coûtent moins qu'une vraie différence de lettre. */
+const CONF = new Set(['سص','تط','دض','ذز','ذظ','زظ','ضظ','ثس','ثت','قك','حه','خغ','ذد'].map(p => [...p].sort().join('')));
+const subC = (x, y) => x === y ? 0 : CONF.has([x, y].sort().join('')) ? .5 : 1;
+const insC = c => c === 'و' || c === 'ي' || c === 'ل' || c === 'ه' ? .5 : 1;
+function wd(a, b) {
+  const m = a.length, n = b.length; let prev = new Array(n+1), cur = new Array(n+1);
+  prev[0] = 0; for (let j = 1; j <= n; j++) prev[j] = prev[j-1] + insC(b[j-1]);
+  for (let i = 1; i <= m; i++) {
+    cur[0] = prev[0] + insC(a[i-1]);
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + insC(a[i-1]), cur[j-1] + insC(b[j-1]), prev[j-1] + subC(a[i-1], b[j-1]));
+    const x = prev; prev = cur; cur = x;
+  }
+  return prev[n];
+}
+/* Différences grammaticales réelles, souvent faites par les récitants : elles ne sont jamais tolérées. */
+const PERS = 'يتن';
+function gram(a, b) {
+  if (a.length > b.length) { const x = a; a = b; b = x }
+  if (b === a + 'م' && /[كه]$/.test(a) && a.length >= 2) return true;                           // عليكم / عليك, رءوسهم / رءوسه
+  if (a.length === b.length && a.length >= 3) {
+    if (a[0] !== b[0] && PERS.includes(a[0]) && PERS.includes(b[0]) && a.slice(1) === b.slice(1)) return true;   // يعملون / تعملون
+    const ea = a.slice(-2), eb = b.slice(-2);
+    if (ea !== eb && (ea + eb === 'ونين' || ea + eb === 'ينون') && a.slice(0, -2) === b.slice(0, -2)) return true;   // مؤمنون / مؤمنين
+  }
+  return false;
+}
+const tol = L => L <= 2 ? 0 : L <= 4 ? .5 : L <= 6 ? 1 : L <= 9 ? 1.5 : 2;
 function near(a, b) {
   if (a === b) return true; if (!a || !b) return false;
   const t = tol(Math.max(a.length, b.length));
-  return Math.abs(a.length - b.length) <= t && lev(a, b) <= t;
+  if (!t || Math.abs(a.length - b.length) > t * 2 || gram(a, b)) return false;
+  return wd(a, b) <= t;
 }
-function strong(a, b) { return a === b || (Math.max(a.length, b.length) >= 5 && lev(a, b) <= 1) }
+function strong(a, b) { return a === b || (Math.max(a.length, b.length) >= 5 && !gram(a, b) && wd(a, b) <= 1) }
 const PRE = new Set('أعوذ بالله من الشيطان الرجيم بسم الله الرحمن الرحيم'.split(' ').map(norm));
 
 /* ---------- réglages et stockage ---------- */
 const KEY = 'nour.v1';
 const DEF_AU = { r: 'Alafasy_128kbps', rate: 1, rep: 1, gap: 0, loop: false };
 let store = { prog: {}, log: {}, goal: 10, last: { s: 1, f: 1, t: 7 }, mode: 'read', fs: 34, first: false, vib: true,
-  theme: 'auto', qf: 'amiri', scroll: true, heard: true, meter: 'auto', meterBad: false, ph: true, tr: true, trSrc: 'french_rashid', au: Object.assign({}, DEF_AU) };
+  theme: 'auto', qf: 'amiri', scroll: true, heard: true, meter: 'auto', meterBad: false, beep: false, ph: true, tr: true, trSrc: 'french_rashid', au: Object.assign({}, DEF_AU) };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { store = Object.assign(store, s); store.au = Object.assign({}, DEF_AU, s.au || {}) } } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)) } catch (e) {} }
 
@@ -746,8 +777,8 @@ async function loadQuran() {
 }
 
 /* ---------- passage ---------- */
-function newState() { return { pos: 0, m: new Uint8Array(W.length), heard: {}, tries: 0, started: false, done: 0, skipTok: 0, rec: {} } }
-function cloneState(s) { return { pos: s.pos, m: s.m.slice(), heard: Object.assign({}, s.heard), tries: s.tries, started: s.started, done: s.done, skipTok: s.skipTok, rec: s.rec } }
+function newState() { return { pos: 0, m: new Uint8Array(W.length), heard: {}, tries: 0, started: false, done: 0, skipTok: 0, rec: {}, buzzed: {} } }
+function cloneState(s) { return { pos: s.pos, m: s.m.slice(), heard: Object.assign({}, s.heard), tries: s.tries, started: s.started, done: s.done, skipTok: s.skipTok, rec: s.rec, buzzed: s.buzzed } }
 
 function fillSelectors() {
   const s = store.last.s, n = Q[s-1].v.length;
@@ -794,7 +825,7 @@ function openPassage(s, f, t) {
   wordEls = Array.from($('text').querySelectorAll('.w'));
   veEls = Array.from($('text').querySelectorAll('.ve'));
   vsEls = Array.from($('text').querySelectorAll('.vs'));
-  st = newState(); shownState = st; lastCls = []; lastBad = 0;
+  st = newState(); shownState = st; lastCls = [];
   clearHeard(); TR.stall = false; $('stall').hidden = true; TR.lastPos = -1;
   render(false);
   window.scrollTo({ top: 0 });
@@ -813,8 +844,8 @@ function feed(s, raw, skip) {
     for (let k = 0; k < 5 && s.pos + k < N; k++) {
       const j = s.pos + k, e = W[j].n, ok = k <= 1 ? near : strong;
       if (ok(e, r)) { hit = j; break }
-      if (r2 && strong(e, r + r2)) { hit = j; eat = 1; break }
-      if (j + 1 < N && strong(e + W[j+1].n, r)) { hit = j; merge = 1; break }
+      if (r2 && (e === r + r2 || (e.length >= 4 && wd(e, r + r2) <= .5))) { hit = j; eat = 1; break }                    // mot coupé en deux par la reconnaissance
+      if (j + 1 < N && (r === e + W[j+1].n || (r.length >= 4 && wd(e + W[j+1].n, r) <= .5))) { hit = j; merge = 1; break }    // deux mots collés
     }
     if (hit >= 0) {
       for (let j = s.pos; j < hit; j++) if (!s.m[j]) s.m[j] = MISS;
@@ -823,8 +854,8 @@ function feed(s, raw, skip) {
       continue;
     }
     let back = false;
-    for (let j = Math.max(0, s.pos - 4); j < s.pos; j++) if (near(W[j].n, r)) { back = true; break }
-    if (back) continue;                                   // reprise des mots précédents
+    for (let j = s.pos - 1; j >= Math.max(0, s.pos - 14); j--) if ((s.pos - j <= 4 ? near : strong)(W[j].n, r)) { back = true; break }
+    if (back) continue;                                   // reprise des mots précédents (ou du début du verset)
     s.m[s.pos] = BAD; s.heard[s.pos] = ((s.heard[s.pos] || '') + ' ' + toks[i].t).trim();
     s.started = true;
     if (++s.tries >= 2) { s.pos++; s.tries = 0 }
@@ -843,7 +874,7 @@ function reposition(i) {
   if (!st) return;
   if (i > st.pos) { for (let j = st.pos; j < i; j++) if (!st.m[j]) st.m[j] = SKIP }
   else if (i < st.pos) {
-    for (let j = i; j < W.length; j++) { st.m[j] = 0; delete st.heard[j] }
+    for (let j = i; j < W.length; j++) { st.m[j] = 0; delete st.heard[j]; delete st.buzzed[j] }
     st.done = VE.filter(e => e < i).length;
   }
   st.pos = i; st.tries = 0; st.started = true;
@@ -933,7 +964,52 @@ function follow(el, force) {
   }
 }
 
-let lastBad = 0;
+/* ---------- signal d'erreur : vibration (Android), retour haptique (iPhone, iOS 18+), son discret en option ---------- */
+let hapEl = null, beepCtx = null;
+function iosTap() {
+  try {
+    if (!hapEl) {
+      hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
+      hapEl.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+      hapEl.appendChild(i); document.body.appendChild(hapEl);
+    }
+    hapEl.click();
+  } catch (e) {}
+}
+function beepUnlock() {
+  if (!store.beep) return;
+  try { if (!beepCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) beepCtx = new AC() } if (beepCtx && beepCtx.state === 'suspended') beepCtx.resume() } catch (e) {}
+}
+function beep(f, t0) {
+  if (!beepCtx) return;
+  try {
+    const o = beepCtx.createOscillator(), g = beepCtx.createGain(), t = beepCtx.currentTime + (t0 || 0);
+    o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    o.connect(g); g.connect(beepCtx.destination); o.start(t); o.stop(t + 0.16);
+  } catch (e) {}
+}
+function alertErr(kind) {                       // kind : 'bad' (erreur) ou 'miss' (oubli)
+  if (store.vib !== false) {
+    let ok = false;
+    if (navigator.vibrate) try { ok = navigator.vibrate(kind === 'miss' ? [40, 70, 40] : [110]) } catch (e) {}
+    if (!ok && isIOS) { iosTap(); if (kind === 'miss') setTimeout(iosTap, 130) }
+  }
+  if (store.beep) { beep(kind === 'miss' ? 520 : 330); if (kind === 'miss') beep(520, .16) }
+}
+/* signale une seule fois chaque nouveau mot faux ou oublié ; minPast = mots reconnus après lui (aperçu) */
+function signalNew(s, minPast) {
+  let bad = 0, miss = 0;
+  for (let i = 0; i < s.m.length; i++) {
+    const m = s.m[i];
+    if ((m !== BAD && m !== MISS) || st.buzzed[i]) continue;
+    if (minPast && s.pos < i + 1 + minPast) continue;
+    st.buzzed[i] = 1; if (m === BAD) bad++; else miss++;
+    const el = wordEls[i]; if (el && !reduced && el.animate) el.animate([{ boxShadow: '0 0 0 0 rgba(200,50,40,.0)' }, { boxShadow: '0 0 0 5px rgba(200,50,40,.45)' }, { boxShadow: '0 0 0 0 rgba(200,50,40,0)' }], { duration: 650, easing: 'ease-out' })
+  }
+  if (bad) alertErr('bad'); else if (miss) alertErr('miss');
+}
 function afterReal() {
   while (st.done < VE.length && st.pos > VE[st.done]) {
     const end = VE[st.done], start = st.done ? VE[st.done-1] + 1 : 0;
@@ -945,9 +1021,7 @@ function afterReal() {
     st.done++;
   }
   save(); header();
-  let bad = 0; for (let i = 0; i < st.m.length; i++) if (st.m[i] === BAD) bad++;
-  if (bad > lastBad && store.vib && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
-  lastBad = bad;
+  signalNew(st, 0);
   if (st.pos >= W.length) { stopListening(); setTimeout(showSummary, 500) }
 }
 
@@ -967,6 +1041,7 @@ function onPartial(text) {
   if (!st) return;
   if (!text.trim()) { if (shownState !== st) { shownState = st; render(false) } return }
   const c = cloneState(st); feed(c, text, st.skipTok); shownState = c; render(true);
+  signalNew(c, 1);                                  // erreur signalée dès que le mot suivant est reconnu
 }
 function onFinal(text) {
   MIC.lastPartial = '';
@@ -1455,7 +1530,8 @@ function meterNote() {
 }
 function openSettings() {
   applyLook(); meterNote();
-  $('optPh').checked = !!store.ph; $('optTr').checked = !!store.tr; $('trSel').value = store.trSrc; $('optScroll').checked = !!store.scroll; $('optHeard').checked = !!store.heard; $('optFirst').checked = !!store.first; $('optVib').checked = store.vib !== false;
+  $('optPh').checked = !!store.ph; $('optTr').checked = !!store.tr; $('trSel').value = store.trSrc; $('optScroll').checked = !!store.scroll; $('optHeard').checked = !!store.heard; $('optFirst').checked = !!store.first; $('optVib').checked = store.vib !== false; $('optBeep').checked = !!store.beep;
+  $('vibNote').textContent = navigator.vibrate ? 'Une vibration courte = mot faux, deux vibrations = mot oublié.' : isIOS ? "Sur iPhone, la vibration passe par le retour haptique d'iOS 18 ou plus récent (Réglages > Sons et vibrations > Retour haptique du système doit être activé). Si rien ne vibre, active le petit son." : "Ce navigateur ne permet pas la vibration : active le petit son.";
   $('meterSel').value = store.meter;
   $('setSheet').hidden = false;
 }
@@ -1477,6 +1553,8 @@ $('optTr').onchange = e => setAid('tr', e.target.checked);
 $('trSel').onchange = e => { store.trSrc = e.target.value; save(); if (Q && store.tr) reopen() };
 $('optFirst').onchange = e => { store.first = e.target.checked; save(); if (st) render(false) };
 $('optVib').onchange = e => { store.vib = e.target.checked; save() };
+$('optBeep').onchange = e => { store.beep = e.target.checked; save(); beepUnlock(); if (store.beep) beep(330) };
+$('vibTest').onclick = () => { const v = store.vib; store.vib = true; beepUnlock(); alertErr('bad'); setTimeout(() => { alertErr('miss'); store.vib = v }, 700) };
 $('meterSel').onchange = e => { store.meter = e.target.value; if (store.meter !== 'auto') store.meterBad = false; save(); meterNote() };
 $('micTest').onclick = micTest;
 
@@ -1626,6 +1704,7 @@ if (window.ResizeObserver) { const dockRO = new ResizeObserver(dockSize); dockRO
 /* ---------- contrôles ---------- */
 $('mic').onclick = () => {
   if (MIC.want && MIC.owner === 'rec') return stopListening();
+  beepUnlock();
   startRec();
 };
 $('bHint').onclick = hint;

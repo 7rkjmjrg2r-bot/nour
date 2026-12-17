@@ -13,6 +13,13 @@ est vérifié.
   International Center, au choix dans les réglages) est chargée depuis QuranEnc.com à la première
   ouverture de chaque sourate, puis gardée sur le téléphone. En mémorisation, la phonétique reste
   floutée tant que le verset n'est pas récité.
+- **Signal d'erreur** : une vibration courte pour un mot faux, deux pour un mot oublié, dès que le mot
+  suivant est entendu. Sur Android : vibreur classique. Sur iPhone : retour haptique d'iOS 18 ou plus
+  récent (sinon, activer « Petit son à chaque erreur » dans les réglages). Bouton « Tester la vibration ».
+- **Détection fine** : mauvaise personne du verbe (يعملون / تعملون), terminaison (مؤمنون / مؤمنين),
+  pronom (عليكم / عليك), mot remplacé, oublié ou ajouté ; tolérance aux fautes d'orthographe de la
+  reconnaissance vocale. Les erreurs de voyelles (harakat) et de tajwid ne peuvent pas être entendues
+  par la reconnaissance vocale du téléphone.
 - **Mode mémorisation** : les mots sont masqués et apparaissent au fil de la récitation.
   Bouton « Indice » pour dévoiler le mot suivant, option « 1er mot de chaque verset visible ».
 - **Bilan** à la fin du passage : précision, liste des erreurs (mot attendu / mot entendu),
