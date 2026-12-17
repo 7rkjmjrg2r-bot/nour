@@ -22,11 +22,11 @@
 --paper:#f6f2e8;--page:#fffdf8;--card:#ffffff;--ink:#1b2220;--mute:#5d6964;--line:#e5ddcc;--frame:#d9c08a;
 --ok:#0b7553;--bad:#c42b2b;--miss:#a65d07;--fix:#7a5bb5;--hint:#8a6a1c;--veil:#ebe3d0;--badbg:#fde8e6;--missbg:#fdf0dc;--playbg:#dcefe6;--bigc:#15564b}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
---em:#0a2a25;--em2:#123d35;--onem:#efe9db;--onem2:#9fbdb2;--gold:#e2b45a;--gold2:#4a3a17;
+--phc:#e2b45a;--em:#0a2a25;--em2:#123d35;--onem:#efe9db;--onem2:#9fbdb2;--gold:#e2b45a;--gold2:#4a3a17;
 --paper:#0e1513;--page:#131b19;--card:#18211e;--ink:#ece6d6;--mute:#9ba7a1;--line:#2a3531;--frame:#5a4a26;
 --ok:#5fd3a4;--bad:#ff7d74;--miss:#f2b35a;--fix:#b9a2f0;--hint:#e2c27a;--veil:#242f2b;--badbg:#3a1d1b;--missbg:#3a2a12;--playbg:#173a30;--bigc:#e2b45a}}
 :root[data-theme=dark]{color-scheme:dark;
---em:#0a2a25;--em2:#123d35;--onem:#efe9db;--onem2:#9fbdb2;--gold:#e2b45a;--gold2:#4a3a17;
+--phc:#e2b45a;--em:#0a2a25;--em2:#123d35;--onem:#efe9db;--onem2:#9fbdb2;--gold:#e2b45a;--gold2:#4a3a17;
 --paper:#0e1513;--page:#131b19;--card:#18211e;--ink:#ece6d6;--mute:#9ba7a1;--line:#2a3531;--frame:#5a4a26;
 --ok:#5fd3a4;--bad:#ff7d74;--miss:#f2b35a;--fix:#b9a2f0;--hint:#e2c27a;--veil:#242f2b;--badbg:#3a1d1b;--missbg:#3a2a12;--playbg:#173a30;--bigc:#e2b45a}
 html:root[data-nour=light]{color-scheme:light;
@@ -38,7 +38,7 @@ html:root[data-nour=sepia]{color-scheme:light;
 --paper:#efe4cc;--page:#f8efd9;--card:#fbf5e6;--ink:#33281a;--mute:#6f604a;--line:#dccdae;--frame:#b8945a;
 --ok:#2d6a3a;--bad:#b3261e;--miss:#9a5600;--fix:#6d4fa3;--hint:#7d5d14;--veil:#e6d7b5;--badbg:#f5d9cf;--missbg:#f3e0bd;--playbg:#e4e3c0;--bigc:#55432b}
 html:root[data-nour=dark]{color-scheme:dark;
---em:#0a2a25;--em2:#123d35;--onem:#efe9db;--onem2:#9fbdb2;--gold:#e2b45a;--gold2:#4a3a17;
+--phc:#e2b45a;--em:#0a2a25;--em2:#123d35;--onem:#efe9db;--onem2:#9fbdb2;--gold:#e2b45a;--gold2:#4a3a17;
 --paper:#0e1513;--page:#131b19;--card:#18211e;--ink:#ece6d6;--mute:#9ba7a1;--line:#2a3531;--frame:#5a4a26;
 --ok:#5fd3a4;--bad:#ff7d74;--miss:#f2b35a;--fix:#b9a2f0;--hint:#e2c27a;--veil:#242f2b;--badbg:#3a1d1b;--missbg:#3a2a12;--playbg:#173a30;--bigc:#e2b45a}
 *{box-sizing:border-box;min-width:0}
@@ -78,6 +78,21 @@ claude-header{display:flex;align-items:center;gap:10px;background:var(--em);colo
 .mushaf{background:var(--page);border:2px solid var(--frame);border-radius:18px;box-shadow:inset 0 0 0 5px var(--page),inset 0 0 0 6px var(--frame);padding:26px 22px 18px}
 .basm{text-align:center;font-size:calc(var(--fs) * .9);color:var(--mute);margin:0 0 12px}
 #text{direction:rtl;text-align:justify;text-align-last:center;font-size:var(--fs);line-height:2.2;word-spacing:.08em}
+/* versets en blocs : phonétique et traduction sous chaque verset */
+#text.blocks{text-align:right;text-align-last:auto}
+.vb{padding:6px 0 14px;border-bottom:1px solid var(--line, rgba(127,127,127,.18));margin-bottom:10px}
+.vb:last-child{border-bottom:0;margin-bottom:0}
+.vb .ph,.vb .tr{direction:ltr;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;margin:4px 2px 0;word-spacing:normal;unicode-bidi:isolate}
+.vb .ph{font-size:max(15px,calc(var(--fs) * .5));color:var(--phc,var(--em));font-style:italic;letter-spacing:.01em}
+.vb .tr{font-size:max(14px,calc(var(--fs) * .46));color:var(--ink, inherit);opacity:.86}
+.vb .tr.wait{opacity:.45;font-style:italic}
+.vb .tr b{font-weight:600;color:var(--mute);margin-right:6px;font-size:.85em}
+.vb.pend .ph{filter:blur(5px);user-select:none;transition:filter .3s}
+.vb.pend .ph:hover,.vb.pend .ph:active{filter:none}
+.aids{display:inline-flex;gap:6px}
+.chip{border:1px solid rgba(255,255,255,.35);background:none;color:var(--onem2);padding:7px 12px;border-radius:999px;min-height:38px;font-weight:500;font-size:14px}
+.chip[aria-pressed=true]{background:var(--onem);color:var(--em);border-color:var(--onem)}
+.trcredit{text-align:center;font-size:12px;color:var(--mute);margin:10px 0 0}
 .w{border-radius:8px;padding:0 .08em;transition:background-color .2s,color .2s;cursor:pointer}
 .vs.playing .w{background-color:var(--playbg)}
 .w.cur{background:var(--gold2);box-shadow:inset 0 -3px 0 var(--gold)}
@@ -276,6 +291,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
           <button id="mRead" aria-pressed="true">Lecture</button>
           <button id="mHifz" aria-pressed="false">Mémorisation</button>
         </div>
+        <div class="aids" role="group" aria-label="Aides à la compréhension">
+          <button class="chip" id="tPh" aria-pressed="true" title="Phonétique sous chaque verset">Phonétique</button>
+          <button class="chip" id="tTr" aria-pressed="true" title="Traduction française sous chaque verset">Traduction</button>
+        </div>
       </div>
     </div>
   </div>
@@ -284,6 +303,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
       <div id="load" class="loading"><p id="loadTxt">Chargement du Coran…</p><div class="bar" style="max-width:280px;margin:0 auto"><i id="loadBar"></i></div></div>
       <div class="basm ar" id="basm" hidden>بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
       <div id="text" class="ar" lang="ar"></div>
+      <p class="trcredit" id="trCredit" hidden></p>
     </div>
     <div class="legend"><span class="l-ok">Correct</span><span class="l-bad">Erreur</span><span class="l-miss">Oublié</span><span class="l-fix">Corrigé</span><span class="l-hint">Indice</span></div>
     <p class="note" style="text-align:center">Touche un mot pour reprendre à cet endroit ou corriger la vérification.</p>
@@ -433,6 +453,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
       <span style="display:flex;gap:8px;align-items:center"><button class="btn" id="fsDown" aria-label="Texte plus petit">A−</button><b id="fsV">34</b><button class="btn" id="fsUp" aria-label="Texte plus grand">A+</button></span></div>
     <label class="tog">Défilement automatique pendant la récitation et l'écoute<input type="checkbox" id="optScroll"></label>
     <label class="tog">Afficher ce que le micro entend<input type="checkbox" id="optHeard"></label>
+    <label class="tog">Phonétique sous chaque verset<input type="checkbox" id="optPh"></label>
+    <label class="tog">Traduction française sous chaque verset<input type="checkbox" id="optTr"></label>
+    <div class="set"><span class="sl">Traduction</span>
+      <select id="trSel" class="btn" style="width:100%;justify-content:flex-start">
+        <option value="french_rashid">Rachid Maach (français moderne)</option>
+        <option value="french_montada">Noor International Center</option>
+      </select>
+      <p class="note">Traductions du sens chargées depuis QuranEnc.com, puis gardées sur l'appareil pour une utilisation hors connexion. La phonétique est générée par Nour à partir du texte arabe ; en mémorisation, elle reste floutée jusqu'à ce que le verset soit récité (touche-la pour la voir).</p>
+    </div>
     <label class="tog">Mémorisation : 1er mot de chaque verset visible<input type="checkbox" id="optFirst"></label>
     <label class="tog">Vibrer en cas d'erreur<input type="checkbox" id="optVib"></label>
     <div class="set"><span class="sl">Vu-mètre du micro</span>
@@ -466,7 +495,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <script>
 {
-const APP_VERSION = '32812f9434';
+const APP_VERSION = '5c76b187ec';
 /* ---------- utilitaires ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -518,14 +547,168 @@ const PRE = new Set('أعوذ بالله من الشيطان الرجيم بسم
 const KEY = 'nour.v1';
 const DEF_AU = { r: 'Alafasy_128kbps', rate: 1, rep: 1, gap: 0, loop: false };
 let store = { prog: {}, log: {}, goal: 10, last: { s: 1, f: 1, t: 7 }, mode: 'read', fs: 34, first: false, vib: true,
-  theme: 'auto', qf: 'amiri', scroll: true, heard: true, meter: 'auto', meterBad: false, au: Object.assign({}, DEF_AU) };
+  theme: 'auto', qf: 'amiri', scroll: true, heard: true, meter: 'auto', meterBad: false, ph: true, tr: true, trSrc: 'french_rashid', au: Object.assign({}, DEF_AU) };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { store = Object.assign(store, s); store.au = Object.assign({}, DEF_AU, s.au || {}) } } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)) } catch (e) {} }
+
+/* PHON-START */
+/* Phonétique à la française générée à partir du texte uthmani vocalisé (lecture continue, pause en fin de verset). */
+const PH = (() => {
+  const C = { 'ب':'b','ت':'t','ث':'th','ج':'dj','ح':'ḥ','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'ch','ص':'ṣ','ض':'ḍ','ط':'ṭ','ظ':'ẓ','ع':'‘','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'w','ي':'y','ة':'t' };
+  const HAMZA = 'ءأإؤئ';
+  const LETTER = /[\u0621-\u064A\u0671\u0640]/;
+  const NAMES = { 'ا':'Alif','ل':'Lâm','م':'Mîm','ر':'Râ','ص':'Ṣâd','ك':'Kâf','ه':'Hâ','ي':'Yâ','ع':'‘Ayn','ط':'Ṭâ','س':'Sîn','ح':'Ḥâ','ق':'Qâf','ن':'Noûn' };
+  const HARAKAT = /[\u064B-\u0652\u0656\u0657\u065E\u06E1]/;
+  const ALLAH = /^[وفبت]?ل?لله(م)?$/;
+  const skel = w => w.replace(/[^\u0621-\u064A]/g, '').replace(/[اأإآ]/g, '');
+  function units(w) {
+    const u = [];
+    for (const ch of w) {
+      if (LETTER.test(ch) || ch === 'آ') u.push({ b: ch, m: '' });
+      else if (u.length) u[u.length - 1].m += ch;
+    }
+    return u;
+  }
+  const dbl = c => c.length > 1 ? c + c : c + c;
+  function lengthen(s) {
+    if (s.endsWith('ou')) return s.slice(0, -2) + 'oû';
+    if (s.endsWith('a')) return s.slice(0, -1) + 'â';
+    if (s.endsWith('i')) return s.slice(0, -1) + 'î';
+    return s;
+  }
+  function shorten(s) {
+    if (s.endsWith('oû')) return s.slice(0, -2) + 'ou';
+    if (s.endsWith('â')) return s.slice(0, -1) + 'a';
+    if (s.endsWith('î')) return s.slice(0, -1) + 'i';
+    return s;
+  }
+  // un mot -> { out, cut, kind, ta } ; cut = longueur avant la voyelle finale (pour la pause)
+  function word(w, speechStart) {
+    const U = units(w);
+    const allah = ALLAH.test(skel(w));
+    let out = '', last = '', cut = 0, kind = '', ta = false, sunNext = false, firstSound = true;
+    const emitV = (v, k) => { cut = out.length; out += v; last = v; kind = k };
+    for (let k = 0; k < U.length; k++) {
+      const { b, m } = U[k], has = c => m.includes(c);
+      if (has('\u06E0') || has('\u06DF') || has('\u0652')) continue;   // lettre muette
+      let v = has('\u064E') ? 'a' : has('\u0650') ? 'i' : has('\u064F') ? 'ou' : has('\u065C') ? 'ê' : '';
+      let tan = has('\u064B') || has('\u0657') ? 'an' : has('\u064C') || has('\u065E') ? 'oun' : has('\u064D') || has('\u0656') ? 'in' : '';
+      if (has('\u06ED')) { tan = v === 'i' || tan === 'in' ? 'im' : tan.replace(/n$/, 'm') || 'im'; v = '' }
+      const iqlab = has('\u06E2');
+      if (iqlab && b !== 'ن') { tan = v === 'ou' || tan === 'oun' ? 'oum' : v === 'a' || tan === 'an' ? 'am' : 'im'; v = '' }
+      const sh = has('\u0651'), dag = has('\u0670'), hz = has('\u0654') || has('\u0655');
+      const longW = has('\u06E5'), longY = has('\u06E6') || has('\u06E7');
+      const vowel = () => {
+        if (tan) emitV(tan, tan);
+        else if (v) emitV(dag && v === 'a' ? 'â' : v, dag && v === 'a' ? 'long' : 'short');
+        else if (dag) emitV('â', 'long');
+        if (longW && out.endsWith('ou')) { out = lengthen(out); kind = 'long' }
+        if (longY && out.endsWith('i')) { out = lengthen(out); kind = 'long' }
+      };
+      const cons = c => {
+        if (sunNext) { out += c + '-' + c; sunNext = false }
+        else out += sh && (k > 0 || allah) ? dbl(c) : c;   // shadda sur la 1re lettre (idghâm) : non doublée
+        firstSound = false;
+      };
+      if (b === 'ـ') {                                                   // support (tatweel)
+        if (hz) { out += '’'; vowel(); firstSound = false }
+        else { if (dag || longY) { out = lengthen(out); kind = 'long' } if (has('\u06E8')) out += 'n' }
+        continue;
+      }
+      if (b === 'ٱ') {                                                   // alif de liaison
+        if (speechStart && k === 0) {
+          const art = U[1] && U[1].b === 'ل';
+          out += art ? 'a' : (U[2] && U[2].m.includes('\u064F') ? 'ou' : 'i');
+        }
+        continue;
+      }
+      if (b === 'ل' && !v && !sh && !tan && !has('\u06E1') && k > 0 && U[k-1].b !== 'ٱ' && U[k+1] && U[k+1].m.includes('\u0651') && U[k+1].b !== 'ل') { sunNext = true; continue }  // lam assimilé (li-n-nâs)
+      if (b === 'ل' && k > 0 && U[k-1].b === 'ٱ' && !v && !sh) {           // article
+        const nx = U[k+1];
+        if (nx && nx.m.includes('\u0651') && nx.b !== 'ل') { sunNext = true; continue }
+        if (nx && nx.b === 'ل') continue;
+        out += 'l-'; firstSound = false; continue;
+      }
+      if (b === 'آ') { out += (firstSound ? '' : '’') + 'â'; kind = 'long'; cut = out.length; firstSound = false; continue }
+      if (b === 'ا') {
+        if (hz) { out += firstSound ? '' : '’'; vowel(); firstSound = false; continue }
+        if (v || tan) { vowel(); firstSound = false; continue }
+        if (last === 'a') { out = lengthen(out); last = 'â'; kind = 'long' }
+        continue;
+      }
+      if (b === 'ى') {
+        if (hz) { out += '’'; vowel(); continue }
+        if (v || tan) { cons('y'); vowel(); continue }
+        if (dag || last === 'a') { out = lengthen(out); last = 'â'; kind = 'long' }
+        else if (last === 'i') { out = lengthen(out); kind = 'long' }
+        continue;
+      }
+      if (b === 'و' || b === 'ي') {
+        const semi = b === 'و' ? 'w' : 'y';
+        if (hz) { out += '’'; vowel(); continue }
+        if (v || tan || sh) { cons(semi); vowel(); continue }
+        if (dag) { out = lengthen(out.endsWith('a') ? out : out + 'a'); kind = 'long'; last = 'â'; continue }
+        if (has('\u06E1')) { cons(semi); last = ''; continue }
+        if (b === 'و' && last === 'ou') { out = lengthen(out); last = 'oû'; kind = 'long'; continue }
+        if (b === 'ي' && last === 'i') { out = lengthen(out); last = 'î'; kind = 'long'; continue }
+        if (longY) { out = lengthen(out); kind = 'long'; continue }
+        cons(semi); last = ''; continue;
+      }
+      if (HAMZA.includes(b)) {
+        if (!firstSound && !out.endsWith('-')) out += '’';
+        firstSound = false; vowel(); continue;
+      }
+      let c = C[b];
+      if (!c) continue;
+      if (b === 'ن' && iqlab && !v && !tan) c = 'm';
+      ta = b === 'ة';
+      cons(c);
+      if (allah && b === 'ل' && sh && v === 'a' && U[k+1] && U[k+1].b === 'ه') { emitV('â', 'long'); continue }
+      vowel();
+      if (!v && !tan && !dag) { last = ''; kind = 'none' }
+    }
+    return { out, cut, kind, ta };
+  }
+  function pausal(r) {
+    let s = r.out;
+    if (r.kind === 'short' || r.kind === 'oun' || r.kind === 'in' || r.kind === 'an' || r.kind === 'im' || r.kind === 'oum' || r.kind === 'am') {
+      s = s.slice(0, r.cut);
+      if (r.ta) s = s.replace(/t$/, 'h');
+      else if (r.kind === 'an' || r.kind === 'am') s += 'â';
+    }
+    return s;
+  }
+  return function phon(verse, opts) {
+    opts = opts || {};
+    const ws = verse.split(/\s+/).filter(Boolean);
+    if (opts.letters && ws.length && !HARAKAT.test(ws[0])) {
+      const first = [...ws[0]].filter(ch => NAMES[ch]).map(ch => NAMES[ch]).join('-');
+      const rest = ws.length > 1 ? ' ' + phon(ws.slice(1).join(' ')) : '';
+      return first + rest;
+    }
+    const parts = [];
+    let prev = null;
+    ws.forEach((w, i) => {
+      const r = word(w, i === 0);
+      if (!r.out) return;
+      if (i > 0 && w[0] === 'ٱ' && parts.length) {
+        if (prev && /^(an|oun|in)$/.test(prev.kind)) parts[parts.length - 1] += 'i';   // tanwîn + liaison
+        else parts[parts.length - 1] = shorten(parts[parts.length - 1]);
+      }
+      prev = r;
+      parts.push(i === ws.length - 1 ? pausal(r) : r.out);
+    });
+    let s = parts.join(' ');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+})();
+/* PHON-END */
+const LETTERS = new Set([2,3,7,10,11,12,13,14,15,19,20,26,27,28,29,30,31,32,36,38,40,41,42,43,44,45,46,50,68]);
 
 let Q = null;
 let W = [], VE = [];
 let st = null, shownState = null;
-let wordEls = [], veEls = [], vsEls = [];
+let wordEls = [], veEls = [], vsEls = [], vbEls = [];
 const OK = 1, BAD = 2, MISS = 3, HINT = 4, FIX = 5, SKIP = 6;
 
 /* ---------- thème et police ---------- */
@@ -586,8 +769,10 @@ function openPassage(s, f, t) {
   $('basm').hidden = !(f === 1 && s !== 1 && s !== 9);
   W = []; VE = [];
   let html = '';
+  const blocks = store.ph || store.tr;
   for (let a = f; a <= t; a++) {
     const toks = su.v[a-1].split(/\s+/).filter(Boolean);
+    if (blocks) html += `<div class="vb" data-a="${a}">`;
     html += `<span class="vs" data-a="${a}">`;
     toks.forEach((tk, k) => {
       html += `<span class="w" data-i="${W.length}">${esc(tk)}</span> `;
@@ -595,8 +780,17 @@ function openPassage(s, f, t) {
     });
     VE.push(W.length - 1);
     html += `<span class="ve" data-a="${a}">${arNum(a)}</span></span> `;
+    if (blocks) {
+      if (store.ph) html += `<p class="ph" lang="fr">${esc(PH(su.v[a-1], { letters: a === 1 && LETTERS.has(s) || (s === 42 && a === 2) }))}</p>`;
+      if (store.tr) html += `<p class="tr wait" lang="fr" data-a="${a}"><b>${a}.</b><span>…</span></p>`;
+      html += '</div>';
+    }
   }
+  $('text').classList.toggle('blocks', blocks);
   $('text').innerHTML = html;
+  vbEls = Array.from($('text').querySelectorAll('.vb'));
+  for (const b of document.querySelectorAll('#tPh,#tTr')) b.setAttribute('aria-pressed', b.id === 'tPh' ? !!store.ph : !!store.tr);
+  if (store.tr) fillTr(s); else $('trCredit').hidden = true;
   wordEls = Array.from($('text').querySelectorAll('.w'));
   veEls = Array.from($('text').querySelectorAll('.ve'));
   vsEls = Array.from($('text').querySelectorAll('.vs'));
@@ -669,6 +863,36 @@ function setMark(i, m) {
   shownState = st; render(false);
 }
 
+/* ---------- traduction (QuranEnc, chargée à la demande) ---------- */
+const TRS = { french_rashid: 'Rachid Maach', french_montada: 'Noor International Center' };
+const trMem = {};
+function trGet(key, s) {
+  const id = key + '/' + s;
+  if (!trMem[id]) trMem[id] = fetch(`https://quranenc.com/api/v1/translation/sura/${key}/${s}`)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json() })
+    .then(j => { const m = {}; for (const x of j.result || []) m[+x.aya] = String(x.translation || '').replace(/\s*\[\d+\]/g, '').replace(/^\s*\d+\s*[.\-–]\s*/, '').trim(); return m })
+    .catch(e => { delete trMem[id]; throw e });
+  return trMem[id];
+}
+function fillTr(s) {
+  const key = TRS[store.trSrc] ? store.trSrc : 'french_rashid', cr = $('trCredit');
+  cr.hidden = false; cr.textContent = `Traduction du sens : ${TRS[key]} — QuranEnc.com`;
+  trGet(key, s).then(m => {
+    if (store.last.s !== s || !store.tr) return;
+    for (const p of $('text').querySelectorAll('.tr')) { p.lastChild.textContent = m[+p.dataset.a] || ''; p.classList.remove('wait') }
+  }).catch(() => {
+    if (store.last.s !== s) return;
+    const msg = framed ? 'Traduction disponible sur la version en ligne de Nour.' : (navigator.onLine === false ? 'Traduction indisponible hors connexion (ouvre cette sourate une fois connecté pour la garder).' : 'Traduction momentanément indisponible.');
+    for (const p of $('text').querySelectorAll('.tr')) p.lastChild.textContent = msg;
+  });
+}
+function reopen() {                                   // réaffiche le passage sans perdre la récitation en cours
+  const l = store.last, keep = st, y = scrollY;
+  openPassage(l.s, l.f, l.t);
+  if (keep && keep.m.length === W.length) { st = keep; shownState = st; lastCls = []; render(false) }
+  window.scrollTo({ top: y });
+}
+
 /* ---------- affichage ---------- */
 let lastCls = [];
 const MC = ['', ' ok', ' bad', ' miss', ' hint', ' fix', ' skip'];
@@ -686,7 +910,7 @@ function render(scroll) {
     if (TR.stall && i === st.pos) c += ' stall';
     if (lastCls[i] !== c) { wordEls[i].className = c; lastCls[i] = c }
   }
-  for (let k = 0; k < veEls.length; k++) veEls[k].classList.toggle('done', st.pos > VE[k]);
+  for (let k = 0; k < veEls.length; k++) { const d = st.pos > VE[k]; veEls[k].classList.toggle('done', d); if (vbEls[k]) vbEls[k].classList.toggle('pend', hifz && !d) }
   let ok = 0, bad = 0, miss = 0;
   for (let i = 0; i < s.m.length; i++) { const m = s.m[i]; if (m === OK) ok++; else if (m === BAD || m === FIX) bad++; else if (m === MISS) miss++ }
   $('cOk').textContent = ok; $('cBad').textContent = bad; $('cMiss').textContent = miss;
@@ -1231,7 +1455,7 @@ function meterNote() {
 }
 function openSettings() {
   applyLook(); meterNote();
-  $('optScroll').checked = !!store.scroll; $('optHeard').checked = !!store.heard; $('optFirst').checked = !!store.first; $('optVib').checked = store.vib !== false;
+  $('optPh').checked = !!store.ph; $('optTr').checked = !!store.tr; $('trSel').value = store.trSrc; $('optScroll').checked = !!store.scroll; $('optHeard').checked = !!store.heard; $('optFirst').checked = !!store.first; $('optVib').checked = store.vib !== false;
   $('meterSel').value = store.meter;
   $('setSheet').hidden = false;
 }
@@ -1245,6 +1469,12 @@ $('fsDown').onclick = () => setFs(store.fs - 3);
 $('fsUp').onclick = () => setFs(store.fs + 3);
 $('optScroll').onchange = e => { store.scroll = e.target.checked; save() };
 $('optHeard').onchange = e => { store.heard = e.target.checked; save(); $('heard').hidden = !store.heard; dockSize() };
+function setAid(k, v) { store[k] = v; save(); $('optPh').checked = !!store.ph; $('optTr').checked = !!store.tr; if (Q) reopen() }
+$('tPh').onclick = () => setAid('ph', !store.ph);
+$('tTr').onclick = () => setAid('tr', !store.tr);
+$('optPh').onchange = e => setAid('ph', e.target.checked);
+$('optTr').onchange = e => setAid('tr', e.target.checked);
+$('trSel').onchange = e => { store.trSrc = e.target.value; save(); if (Q && store.tr) reopen() };
 $('optFirst').onchange = e => { store.first = e.target.checked; save(); if (st) render(false) };
 $('optVib').onchange = e => { store.vib = e.target.checked; save() };
 $('meterSel').onchange = e => { store.meter = e.target.value; if (store.meter !== 'auto') store.meterBad = false; save(); meterNote() };

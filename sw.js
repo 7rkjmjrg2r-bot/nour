@@ -1,6 +1,6 @@
 // Nour : fonctionnement hors ligne.
 // La ligne CACHE est réécrite par build.py à chaque modification : ne pas la changer à la main.
-const CACHE = 'nour-32812f9434';
+const CACHE = 'nour-5c76b187ec';
 const CORE = ['./', './index.html', './quran.json', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -45,11 +45,28 @@ function cacheFirst(req) {
   });
 }
 
+// Traductions : réseau d'abord (4 s), sinon la copie gardée. Cache séparé, conservé entre les versions.
+const TRCACHE = 'nourtr-1';
+function trFirst(req) {
+  return new Promise(resolve => {
+    let done = false;
+    const fallback = () => caches.open(TRCACHE).then(c => c.match(req))
+      .then(hit => { if (!done) { done = true; resolve(hit || Response.error()) } });
+    const timer = setTimeout(fallback, 4000);
+    fetch(req).then(res => {
+      clearTimeout(timer);
+      if (res.ok) { const cp = res.clone(); caches.open(TRCACHE).then(c => c.put(req, cp)) }
+      if (!done) { done = true; resolve(res) }
+    }).catch(() => { clearTimeout(timer); fallback() });
+  });
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.hostname === 'everyayah.com') return;              // audio en direct, non mis en cache
+  if (u.hostname === 'quranenc.com') { e.respondWith(trFirst(req)); return }   // traductions : gardées pour le hors-ligne
   const isFont = u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
   if (u.origin !== location.origin && !isFont) return;
   const isPage = req.mode === 'navigate' || u.pathname.endsWith('.html') || u.pathname.endsWith('/');

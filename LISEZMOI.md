@@ -7,6 +7,12 @@ est vérifié.
 ## Fonctions
 
 - **Vérification mot à mot** : mots corrects, erreurs, oublis et corrections surlignés en direct.
+- **Phonétique et traduction sous chaque verset** (boutons « Phonétique » et « Traduction ») :
+  la phonétique, à la française (« Al-ḥamdou lillâhi rabbi l-‘âlamîn »), est générée par Nour à partir
+  du texte arabe et marche hors connexion. La traduction française du sens (Rachid Maach ou Noor
+  International Center, au choix dans les réglages) est chargée depuis QuranEnc.com à la première
+  ouverture de chaque sourate, puis gardée sur le téléphone. En mémorisation, la phonétique reste
+  floutée tant que le verset n'est pas récité.
 - **Mode mémorisation** : les mots sont masqués et apparaissent au fil de la récitation.
   Bouton « Indice » pour dévoiler le mot suivant, option « 1er mot de chaque verset visible ».
 - **Bilan** à la fin du passage : précision, liste des erreurs (mot attendu / mot entendu),
@@ -84,3 +90,5 @@ Sur téléphone, ouvrir le lien puis « Ajouter à l'écran d'accueil » : Nour 
 Texte coranique uthmani : The Noble Qur'an Encyclopedia (quranenc.com), via le paquet
 [quran-json](https://github.com/risan/quran-json) (licence CC BY 4.0). Polices Amiri Quran et
 Readex Pro (Google Fonts, licence OFL). Audio : everyayah.com.
+Traductions françaises du sens : QuranEnc.com (Rachid Maach ; Noor International Center), chargées
+à la demande et non incluses dans les fichiers de Nour. Phonétique : générée par Nour.
