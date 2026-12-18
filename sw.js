@@ -1,6 +1,6 @@
 // Nour : fonctionnement hors ligne.
 // La ligne CACHE est réécrite par build.py à chaque modification : ne pas la changer à la main.
-const CACHE = 'nour-f8f52cdfaa';
+const CACHE = 'nour-285572a36c';
 const CORE = ['./', './index.html', './quran.json', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

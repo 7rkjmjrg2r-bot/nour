@@ -4,55 +4,45 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
+
+COULEUR = {"ok": "\033[32m", "ecart": "\033[31m", "omis": "\033[33m", "a_verifier": "\033[36m"}
+
+
+def afficher(r: dict) -> None:
+    q = r["qualite"]
+    print(f"Verset {r['verset']} · {r['statut']} · score {r['score']:.0%} · {q['duree']} s, signal/bruit {q['rsb_db']} dB")
+    for rq in q["remarques"]:
+        print("  ⚠", rq)
+    for m in r["mots"]:
+        c = COULEUR.get(m["statut"], "")
+        t = f"{m['debut']:.2f}–{m['fin']:.2f} s" if m["debut"] is not None else "—"
+        print(f"  {c}{m['texte']}\033[0m  [{m['statut']}] {t}")
+        for rq in m["remarques"]:
+            print(f"      · {rq['message']}  (confiance {rq['confiance']}, {rq['score']})")
+    tp = r["temps"]
+    print(f"temps : analyse {tp['total_s']} s pour {tp['audio_s']} s d'audio (modèle {tp['modele_s']} s)")
+    print(r["avis_ia"]["fr"])
+    print(r["avis_ia"]["ar"])
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="nour-analyse", description="Analyse la récitation d'un verset (écarts probables).")
-    p.add_argument("audio", help="fichier audio (wav, mp3, m4a, webm…)")
+    p.add_argument("audio", nargs="+", help="fichier(s) audio (wav, mp3, m4a, webm…)")
     p.add_argument("--sourate", "-s", type=int, required=True)
-    p.add_argument("--verset", "-v", type=int, required=True)
-    p.add_argument("--json", action="store_true", help="sortie JSON brute")
+    p.add_argument("--verset", "-v", type=int, required=True, help="verset du premier fichier (les suivants : versets suivants)")
+    p.add_argument("--json", action="store_true", help="sortie JSON")
+    p.add_argument("--sans-detecteurs", action="store_true")
     a = p.parse_args(argv)
 
-    from . import audio, vad
-    from .acoustique import ModeleAcoustique
-    from .reference import reference
-
-    t0 = time.time()
-    brut = audio.charger(a.audio)
-    q = audio.mesurer(brut)
-    w, decal, segs = vad.rogner(audio.nettoyer(brut))
-    ref = reference(a.sourate, a.verset)
-    m = ModeleAcoustique()
-    s = m(w, ref)
-    import quran_transcript as qt
-    ecarts = qt.explain_error(ref.uthmani, ref.phonemes, s.phonemes, ref.mappings)
-    res = {
-        "verset": f"{a.sourate}:{a.verset}",
-        "qualite": q.__dict__,
-        "parole": [(round(x.debut, 2), round(x.fin, 2)) for x in segs],
-        "attendu": ref.phonemes,
-        "entendu": s.phonemes,
-        "identique": ref.phonemes == s.phonemes,
-        "ecarts_bruts": [{"type": e.error_type, "operation": e.speech_error_type,
-                          "attendu": e.expected_ph, "entendu": e.preditected_ph,
-                          "mots": ref.mots_de_plage(*e.ph_pos)} for e in ecarts],
-        "temps": {"chargement_modele_s": m.chargement_s, "calcul_s": s.calcul_s, "total_s": round(time.time() - t0, 2)},
-    }
-    if a.json:
-        json.dump(res, sys.stdout, ensure_ascii=False, indent=2)
-        print()
-    else:
-        print(f"Verset {res['verset']} · {q.duree} s · signal/bruit {q.rsb_db} dB " + " ".join(q.remarques))
-        print("attendu :", ref.phonemes)
-        print("entendu :", s.phonemes)
-        if not ecarts:
-            print("Aucun écart détecté.")
-        for e in res["ecarts_bruts"]:
-            mots = " ".join(ref.mots[i] for i in e["mots"])
-            print(f"  · {e['type']} ({e['operation']}) « {e['attendu']} » → « {e['entendu']} »  [{mots}]")
-        print(f"temps : modèle chargé en {m.chargement_s} s, analyse {s.calcul_s} s")
+    from .analyse import Moteur
+    m = Moteur()
+    for k, f in enumerate(a.audio):
+        r = m.analyser(f, a.sourate, a.verset + k, detecteurs=not a.sans_detecteurs)
+        if a.json:
+            json.dump(r, sys.stdout, ensure_ascii=False, indent=2)
+            print()
+        else:
+            afficher(r)
     return 0
 
 

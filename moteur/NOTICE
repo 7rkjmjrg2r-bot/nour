@@ -1,0 +1,34 @@
+Nour - moteur d'analyse de récitation
+
+Ce moteur utilise et adapte :
+  - Quran Muaalem (modèle obadx/muaalem-model-v3_2 et bibliothèque quran-muaalem)
+    Copyright (c) 2025 obadx and contributors
+    Quran Muaalem License (QML), Version 1.0 : texte intégral dans LICENCE-QML.txt
+    (nour_moteur/acoustique.py reprend le décodage de quran_muaalem.Muaalem).
+  - quran-transcript, Copyright (c) Quran Muaalem Team, licence MIT.
+
+Conditions de la QML 1.0 à respecter par toute interface construite sur ce moteur (§2.1 c) :
+  - afficher l'avertissement ci-dessous à chaque utilisateur avant la première utilisation,
+    puis le garder accessible (menu, « À propos » ou aide), dans la langue de l'interface ET en arabe ;
+  - aucune publicité ni pistage publicitaire (§2.3 a) ;
+  - si l'accès est payant, un accès gratuit pour ceux qui ne peuvent pas payer (§2.3 b) ;
+  - ne jamais présenter l'outil comme un substitut à un enseignant (§2.1 f).
+
+AI Advisory Notice / Avertissement
+
+Français :
+Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut
+commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être
+considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment
+autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).
+
+العربية:
+هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
+
+English:
+This Quranic Teacher is an artificial-intelligence model that may make mistakes.
+It is intended for assistance only and must not be relied upon. It is not a
+replacement for a proficient, authorized teacher, because the Quran is only
+received through oral transmission (mushafahah).
+
+En cas de divergence, le texte arabe fait foi. / In case of any discrepancy, the Arabic text controls.

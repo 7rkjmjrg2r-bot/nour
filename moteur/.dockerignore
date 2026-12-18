@@ -1,0 +1,4 @@
+tests/
+eval/
+__pycache__/
+*.pyc

@@ -31,6 +31,10 @@ class Reference:
     sifat: list                   # une SifaOutput par groupe de phonèmes
     mappings: object              # caractère uthmani -> plage dans `phonemes`
     mot_du_caractere: list[int]   # pour chaque caractère de `phonemes` : index du mot (-1 si aucun)
+    groupes: list[str] = None     # phonèmes regroupés (consonne + voyelle, suite de madd…), 1 par sifa
+    debut_groupe: list[int] = None    # position de chaque groupe dans `phonemes`
+    mot_du_groupe: list[int] = None
+    longueurs_permises: list[set] = None   # pour un groupe de madd : longueurs permises en Hafs (sinon None)
 
     def mots_de_plage(self, debut: int, fin: int) -> list[int]:
         """Index des mots couverts par les caractères phonétiques [debut, fin)."""
@@ -81,13 +85,57 @@ class VersetInconnu(ValueError):
 
 
 @lru_cache(maxsize=512)
-def reference(sourate: int, verset: int) -> Reference:
+def reference(sourate: int, verset: int, debut: int = 0, fin: int | None = None) -> Reference:
+    """Référence d'un verset entier, ou des mots [debut, fin) du verset (récitation partielle)."""
     try:
         aya = qt.Aya(sourate, verset).get()
     except Exception as e:  # noqa: BLE001
         raise VersetInconnu(f"Verset {sourate}:{verset} introuvable") from e
-    uth = aya.uthmani
+    tous = aya.uthmani.split(" ")
+    if debut or fin is not None:
+        if not (0 <= debut < (fin if fin is not None else len(tous)) <= len(tous)):
+            raise VersetInconnu(f"Mots {debut}–{fin} hors du verset {sourate}:{verset} ({len(tous)} mots)")
+    uth = " ".join(tous[debut:fin])
     out = qt.quran_phonetizer(uth, moshaf(), remove_spaces=True, sura_idx=sourate)
     mots = uth.split(" ")
-    return Reference(sourate, verset, uth, mots, out.phonemes, list(out.sifat), out.mappings,
-                     _mots_par_caractere(out.phonemes, mots, sourate))
+    mot_car = _mots_par_caractere(out.phonemes, mots, sourate)
+    groupes = qt.chunck_phonemes(out.phonemes)
+    debuts, pos = [], 0
+    for g in groupes:
+        debuts.append(pos)
+        pos += len(g)
+    return Reference(sourate, verset, uth, mots, out.phonemes, list(out.sifat), out.mappings, mot_car,
+                     groupes, debuts, [mot_car[d] for d in debuts],
+                     _longueurs_permises(uth, sourate, groupes))
+
+
+MADD = {qt.alphabet.phonetics.alif, qt.alphabet.phonetics.waw_madd, qt.alphabet.phonetics.yaa_madd}
+VARIANTES = {   # longueurs permises en Hafs (bibliothèque quran-transcript)
+    "madd_monfasel_len": (2, 3, 4, 5),
+    "madd_mottasel_len": (4, 5, 6),
+    "madd_mottasel_waqf": (4, 5, 6),
+    "madd_aared_len": (2, 4, 6),
+    "madd_alleen_len": (2, 4, 6),
+}
+
+
+def est_madd(g: str) -> bool:
+    return bool(g) and all(c in MADD for c in g)
+
+
+def _longueurs_permises(uth: str, sourate: int, groupes: list[str]) -> list[set | None]:
+    """Pour chaque groupe de madd, l'ensemble des longueurs (en temps) permises par les variantes de Hafs."""
+    perm = [({len(g)} if est_madd(g) else None) for g in groupes]
+    for champ, valeurs in VARIANTES.items():
+        for v in valeurs:
+            try:
+                alt = qt.quran_phonetizer(uth, qt.MoshafAttributes(**{**MOSHAF, champ: v}), remove_spaces=True, sura_idx=sourate)
+            except Exception:  # noqa: BLE001
+                continue
+            ga = qt.chunck_phonemes(alt.phonemes)
+            if len(ga) != len(groupes):
+                continue
+            for i, (g0, g1) in enumerate(zip(groupes, ga)):
+                if perm[i] is not None and est_madd(g1) and g1[0] == g0[0]:
+                    perm[i].add(len(g1))
+    return perm

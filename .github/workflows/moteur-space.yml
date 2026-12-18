@@ -1,0 +1,27 @@
+# Publie le dossier moteur/ sur un Space Hugging Face à chaque modification.
+# À configurer une fois dans GitHub (Settings > Secrets and variables > Actions) :
+#   secret   HF_TOKEN : jeton Hugging Face avec le droit « write »
+#   variable HF_SPACE : nom du Space, par exemple « mon-nom/nour-moteur »
+name: Moteur vers Hugging Face
+on:
+  push:
+    branches: [main]
+    paths: ["moteur/**"]
+  workflow_dispatch:
+jobs:
+  publier:
+    if: ${{ vars.HF_SPACE != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Envoi du dossier moteur/ vers le Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          git config user.name "nour-bot"
+          git config user.email "nour-bot@users.noreply.github.com"
+          git subtree split --prefix moteur -b space
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" space:main
