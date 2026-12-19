@@ -3,8 +3,10 @@ title: Nour moteur
 emoji: 🌙
 colorFrom: green
 colorTo: yellow
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 5.50.0
+app_file: app.py
+python_version: "3.12"
 pinned: false
 license: other
 license_name: qml-1.0
@@ -35,7 +37,7 @@ Il signale des **écarts probables**, avec un niveau de confiance : **il ne remp
 | 2 | Alignement temporel et comparaison au texte attendu (JSON par mot / phonème) | ✅ |
 | 3 | Détecteurs : durée des madd, lettres emphatiques (tafkhim/tarqiq), voyelles courtes | ✅ |
 | 4 | Évaluation : précision, fausses alertes, temps de réponse (qdat_bench + récitants pros) | ✅ |
-| 5 | API locale, image Docker pour un Space Hugging Face gratuit, bouton « Tajwid » dans Nour | ✅ |
+| 5 | API (FastAPI ou Gradio), Space Hugging Face ZeroGPU gratuit, bouton « Tajwid » dans Nour | ✅ |
 
 ## Fonctionnement
 
@@ -66,7 +68,7 @@ Il signale des **écarts probables**, avec un niveau de confiance : **il ne remp
 ```bash
 python3 -m venv venv && . venv/bin/activate
 pip install -r requirements.txt
-pip install --no-deps quran-muaalem==0.4.6
+pip install --no-deps quran-transcript==0.11.0 quran-muaalem==0.4.6
 ```
 
 Le modèle (2,3 Go) est téléchargé depuis Hugging Face au premier lancement. ffmpeg est conseillé.
@@ -76,7 +78,8 @@ Le modèle (2,3 Go) est téléchargé depuis Hugging Face au premier lancement. 
 ```bash
 python -m nour_moteur.cli enregistrement.mp3 --sourate 1 --verset 2        # rapport lisible
 python -m nour_moteur.cli enregistrement.mp3 -s 1 -v 2 --json             # JSON complet
-uvicorn nour_moteur.api:app --port 7860                                    # API locale
+uvicorn nour_moteur.api:app --port 7860                                    # API locale (FastAPI)
+pip install "gradio>=5,<6" && python app.py                                # ou interface + API Gradio
 curl -F audio=@enregistrement.mp3 -F sourate=1 -F verset=2 localhost:7860/analyse
 pytest                     # tests ; NOUR_AUDIO_TEST=dossier pour inclure le test avec le modèle
 ```
@@ -84,20 +87,29 @@ pytest                     # tests ; NOUR_AUDIO_TEST=dossier pour inclure le tes
 API : `GET /sante` (modèle chargé ?), `POST /analyse` (multipart : `audio`, `sourate`, `verset`,
 optionnellement `debut`/`fin` = indices de mots). Origines autorisées : variable `NOUR_ORIGINES`.
 
-## Hébergement gratuit (Space Hugging Face) et branchement dans Nour
+## Hébergement gratuit (Space Hugging Face « ZeroGPU ») et branchement dans Nour
 
-1. Créer un compte sur huggingface.co, puis **New Space** → SDK **Docker** → matériel gratuit
-   « CPU basic » (2 cœurs, 16 Go).
-2. Créer un jeton d'accès (Settings → Access Tokens, droit *write*).
-3. Dans le dépôt GitHub : Settings → Secrets and variables → Actions : secret `HF_TOKEN` (le jeton)
-   et variable `HF_SPACE` (ex. `mon-compte/nour-moteur`). Le workflow `moteur-space.yml` pousse
-   alors le dossier `moteur/` vers le Space à chaque modification (ou via « Run workflow »).
-   Sans GitHub Actions : téléverser le contenu de `moteur/` dans le Space (onglet Files).
-4. Quand le Space affiche « Running », copier son adresse (`https://mon-compte-nour-moteur.hf.space`)
-   dans Nour → Réglages → « Analyse du tajwid », puis « Tester ».
+Depuis mi-2026, Hugging Face réserve les Spaces Docker et Gradio sur processeur aux comptes payants.
+Un **compte personnel gratuit** peut encore héberger **2 Spaces Gradio sur ZeroGPU** s'il a un
+e-mail vérifié et **plus de 30 jours d'ancienneté**. `app.py` est fait pour ça : seule la passe avant
+du réseau tourne sur GPU (< 1 s par verset), et chaque visiteur dispose de son propre quota quotidien
+(2 min de GPU sans compte, soit plus d'une centaine de versets).
 
-Le Space gratuit se met en veille après 48 h sans visite : la première analyse suivante attend le
-réveil (1 à 3 min). Sur 2 cœurs, compter environ 1 × la durée de l'audio.
+1. Sur huggingface.co (compte de plus de 30 jours, e-mail vérifié) : **New Space** → SDK **Gradio**,
+   matériel **ZeroGPU**, visibilité **Public**. Le nom choisi donne l'adresse
+   `https://compte-nom.hf.space`.
+2. Envoyer le contenu du dossier `moteur/` dans le Space, au choix :
+   - automatiquement : créer un jeton (Settings → Access Tokens, droit *write*), puis dans le dépôt
+     GitHub, Settings → Secrets and variables → Actions : secret `HF_TOKEN` et variable `HF_SPACE`
+     (`compte/nom`) ; lancer le workflow « moteur-space » (onglet Actions → Run workflow) ;
+   - à la main : onglet *Files* du Space → *Upload files* (tout le contenu de `moteur/`).
+3. Attendre « Running » (premier démarrage : 5 à 15 min, téléchargement du modèle de 2,3 Go).
+4. Dans Nour → Réglages → « Analyse du tajwid », coller l'adresse du Space (celle de la page
+   `huggingface.co/spaces/compte/nom` convient aussi), puis « Vérifier le moteur ».
+
+Le Space se met en veille après une période sans visite : la première analyse suivante attend son
+réveil (1 à 3 min). Autres hébergements : `docker build -f docker/Dockerfile -t nour-moteur .` (FastAPI, port 7860)
+pour toute machine avec 4 Go de mémoire libre ; voir aussi `python app.py` sur un ordinateur personnel.
 
 ## Mesures (processeur 4 cœurs, sans GPU)
 

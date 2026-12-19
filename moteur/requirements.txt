@@ -1,16 +1,21 @@
 # Moteur d'analyse Nour — dépendances (Python 3.10 à 3.13)
-# Installation :
+# Installation locale :
 #   pip install -r requirements.txt
-#   pip install --no-deps quran-muaalem==0.4.6     # sans NeMo, inutile ici
+#   pip install --no-deps quran-transcript==0.11.0 quran-muaalem==0.4.6
+# Ces deux paquets s'installent SANS leurs dépendances : quran-muaalem tirerait NeMo (énorme, inutile
+# ici) et quran-transcript exige pydantic >= 2.12.5, incompatible avec Gradio 5 (requis pour le Space).
+# Sur le Space Hugging Face, app.py les installe lui-même au démarrage.
 numpy>=2.2
 scipy>=1.13
 soundfile>=0.12
-torch>=2.7
+torch==2.9.1                     # version prise en charge par ZeroGPU
 transformers>=4.55,<5            # le modèle Muaalem n'est pas compatible avec transformers 5
-quran-transcript==0.11.0         # écriture phonétique coranique + texte uthmani
+huggingface-hub>=0.34,<1.0       # exigé par transformers 4.x
+levenshtein>=0.27
+xmltodict                        # requis par quran-transcript
+fuzzysearch>=0.8.1               # requis par quran-transcript
 diff-match-patch>=20241021       # requis par quran-muaalem
 rich>=14
-levenshtein>=0.27
 silero-vad>=5
 onnxruntime>=1.18
 fastapi>=0.115

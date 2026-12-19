@@ -2,3 +2,5 @@ tests/
 eval/
 __pycache__/
 *.pyc
+app.py
+packages.txt

@@ -551,7 +551,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <script>
 {
-const APP_VERSION = '285572a36c';
+const APP_VERSION = 'fa1620cd7e';
 /* ---------- utilitaires ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1545,7 +1545,44 @@ document.addEventListener('pointerdown', e => { if (!$('wpop').hidden && !e.targ
 const TJ = { cls: [], notes: {}, res: {}, blobs: {}, rec: null, stream: null, parts: [], a: 0, t0: 0, timer: 0, busy: false };
 const CFN = { 'élevée': 'h', 'moyenne': 'm', 'faible': 'f' };
 const TJSTAT = { ok: 'Aucun écart probable', ecarts: 'Écarts probables trouvés', non_reconnu: "Le moteur n'a pas reconnu ce verset", audio_insuffisant: 'Son insuffisant pour une analyse fiable' };
-const tjBase = () => (store.tjUrl || '').trim().replace(/\/+$/, '');
+function tjBase() {
+  let u = (store.tjUrl || '').trim().replace(/\/+$/, '');
+  // adresse de la page du Space (huggingface.co/spaces/compte/nom) -> adresse de l'application
+  const m = u.match(/huggingface\.co\/spaces\/([^\/?#]+)\/([^\/?#]+)/i);
+  if (m) u = 'https://' + (m[1] + '-' + m[2]).toLowerCase().replace(/[._]/g, '-') + '.hf.space';
+  if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+// Deux sortes de moteur : l'API FastAPI (/sante, /analyse) ou un Space Gradio (protocole gradio_api)
+async function tjKind(base, signal) {
+  if (TJ.kind && TJ.kind.base === base) return TJ.kind.k;
+  let k = 'rest';
+  try { if (/\.hf\.space$/i.test(new URL(base).hostname) || (await fetch(base + '/gradio_api/info', { signal })).ok) k = 'gradio' } catch (e) { if (e.name === 'AbortError') throw e }
+  TJ.kind = { base, k }; return k;
+}
+async function tjGr(base, nom, data, signal) {
+  let r;
+  try { r = await fetch(`${base}/gradio_api/call/${nom}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }), signal }) }
+  catch (e) { if (e.name === 'AbortError') throw e; throw new Error('REVEIL') }
+  let j = null; try { j = await r.json() } catch (e) {}
+  if (!r.ok || !j || !j.event_id) throw new Error('REVEIL');
+  const t = await (await fetch(`${base}/gradio_api/call/${nom}/${j.event_id}`, { signal })).text();
+  let ev = '', fin = null;
+  for (const l of t.split('\n')) {
+    if (l.startsWith('event:')) ev = l.slice(6).trim();
+    else if (l.startsWith('data:') && (ev === 'complete' || ev === 'error')) fin = { ev, d: l.slice(5).trim() };
+  }
+  if (!fin) throw new Error("Réponse incomplète du moteur. Réessaie.");
+  if (fin.ev === 'error') {
+    let m = null; try { m = JSON.parse(fin.d) } catch (e) {}
+    m = m && (typeof m === 'string' ? m : m.message || m.error);
+    if (m && /quota|GPU/i.test(m)) m = "Quota de calcul du jour atteint pour cette connexion (Hugging Face). Réessaie plus tard.";
+    throw new Error(m || "Le moteur n'a pas pu analyser ce verset (son quota de calcul du jour est peut-être atteint). Réessaie plus tard.");
+  }
+  const res = JSON.parse(fin.d)[0];
+  if (res && res.erreur) throw new Error(res.erreur);
+  return res;
+}
 function tjRq(r) { return `<div class="rq"><span class="cf ${CFN[r.confiance] || 'f'}">${esc(r.confiance)}</span><span>${esc(r.message)}</span></div>` }
 function tjVisible() { $('bTaj').hidden = framed || !tjBase() || !(navigator.mediaDevices && window.MediaRecorder) }
 function tjVerse() { return st && W.length ? W[Math.min(st.pos, W.length - 1)].a : store.last.f }
@@ -1593,17 +1630,26 @@ async function tjSend(blob, a) {
   toast(`Analyse du verset ${a}…`, 60000);
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
   try {
-    const fd = new FormData();
     const ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
-    fd.append('audio', blob, `verset.${ext}`); fd.append('sourate', store.last.s); fd.append('verset', a);
-    const r = await fetch(base + '/analyse', { method: 'POST', body: fd, signal: ctl.signal });
-    let j = null; try { j = await r.json() } catch (e) {}
-    if (r.status === 503) throw new Error('Le moteur démarre (1 à 2 minutes après une pause). Réessaie dans un instant.');
-    if (!r.ok) throw new Error((j && j.detail) || `Erreur du moteur (${r.status}).`);
+    let j = null;
+    if (await tjKind(base, ctl.signal) === 'gradio') {
+      const up = new FormData(); up.append('files', blob, `verset.${ext}`);
+      let ru; try { ru = await fetch(base + '/gradio_api/upload', { method: 'POST', body: up, signal: ctl.signal }) } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('REVEIL') }
+      if (!ru.ok) throw new Error('REVEIL');
+      const chemin = (await ru.json())[0];
+      j = await tjGr(base, 'analyser', [{ path: chemin, meta: { _type: 'gradio.FileData' } }, store.last.s, a, 0, null], ctl.signal);
+    } else {
+      const fd = new FormData();
+      fd.append('audio', blob, `verset.${ext}`); fd.append('sourate', store.last.s); fd.append('verset', a);
+      const r = await fetch(base + '/analyse', { method: 'POST', body: fd, signal: ctl.signal });
+      try { j = await r.json() } catch (e) {}
+      if (r.status === 503) throw new Error('REVEIL');
+      if (!r.ok) throw new Error((j && j.detail) || `Erreur du moteur (${r.status}).`);
+    }
     TJ.res[a] = j; TJ.blobs[a] = blob;
     tjApply(a, j); $('toast').hidden = true; tjShow(a);
   } catch (e) {
-    toast(e.name === 'AbortError' ? "Le moteur n'a pas répondu à temps." : (e.message === 'Failed to fetch' || e instanceof TypeError ? 'Moteur injoignable : vérifie la connexion et son adresse dans les réglages.' : esc(e.message)), 6000);
+    toast(e.name === 'AbortError' ? "Le moteur n'a pas répondu à temps." : e.message === 'REVEIL' ? 'Le moteur se réveille ou démarre (1 à 3 minutes après une pause). Réessaie dans un instant.' : (e.message === 'Failed to fetch' || e instanceof TypeError ? 'Moteur injoignable : vérifie la connexion et son adresse dans les réglages.' : esc(e.message)), 6000);
   } finally { clearTimeout(to); TJ.busy = false; $('bTaj').classList.remove('busy') }
 }
 function tjApply(a, r) {
@@ -1644,9 +1690,10 @@ $('tjTest').onclick = async () => {
   $('tjNote').textContent = 'Vérification…';
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
   try {
-    const j = await (await fetch(base + '/sante', { signal: ctl.signal })).json();
+    TJ.kind = null;
+    const j = await tjKind(base, ctl.signal) === 'gradio' ? await tjGr(base, 'sante', [], ctl.signal) : await (await fetch(base + '/sante', { signal: ctl.signal })).json();
     $('tjNote').textContent = j.ok ? `Moteur prêt (${j.analyses} analyses depuis son démarrage).` : j.chargement ? 'Le moteur charge son modèle : réessaie dans une minute.' : 'Le moteur répond mais a un problème : ' + (j.erreur || 'inconnu');
-  } catch (e) { $('tjNote').textContent = e.name === 'AbortError' ? 'Pas de réponse (un moteur en veille peut mettre 1 à 2 minutes à se réveiller).' : 'Moteur injoignable à cette adresse.' }
+  } catch (e) { $('tjNote').textContent = e.message === 'REVEIL' ? 'Le moteur se réveille ou démarre : réessaie dans 1 à 3 minutes.' : e.name === 'AbortError' ? 'Pas de réponse (un moteur en veille peut mettre 1 à 2 minutes à se réveiller).' : 'Moteur injoignable à cette adresse.' }
   finally { clearTimeout(to) }
 };
 
