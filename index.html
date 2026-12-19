@@ -373,7 +373,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
         <p>La vérification en direct porte sur les mots (oublis, erreurs, inversions). L'analyse du tajwid (bouton « Tajwid », si un moteur est configuré) va plus loin : voyelles, prolongations, ghunna, qalqala, emphase.</p>
         <p><b>Avertissement sur l'analyse par intelligence artificielle :</b></p>
         <p class="avis">Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).</p><p class="avis ar" lang="ar" dir="rtl">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>
-        <p>Moteur d'analyse : modèle Muaalem et bibliothèque quran-muaalem (obadx, Quran Muaalem License 1.0), quran-transcript (MIT).</p>
+        <p>Analyse du tajwid : modèles Muaalem (obadx ; muaalem-fastconformer-base-v1 sur l'appareil, muaalem-model-v3_2 sur serveur), quran-muaalem et quran-transcript, sous Quran Muaalem License 1.0 et MIT ; LiteRT.js (Google, Apache 2.0). L'analyse sur l'appareil n'envoie aucun audio.</p>
         <p>Texte coranique uthmani : The Noble Qur'an Encyclopedia (quranenc.com), via le paquet libre quran-json (CC BY 4.0). Récitations audio : everyayah.com.</p>
         <p>Version <span id="ver"></span></p>
       </div>
@@ -478,6 +478,19 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   </div>
 </div>
 
+<div class="sheet" id="dlSheet" hidden role="dialog" aria-modal="true" aria-labelledby="dlT">
+  <div class="box">
+    <h3 id="dlT">Analyse sur ce téléphone</h3>
+    <p style="margin:0">Pour analyser ta récitation sans l'envoyer nulle part, Nour télécharge une seule fois le modèle d'intelligence artificielle « Muaalem » (environ 120 Mo). Le Wi-Fi est conseillé. Ensuite, l'analyse se fait entièrement sur l'appareil.</p>
+    <div class="bar" style="margin-top:14px"><i id="dlBar" style="background:var(--ok);width:0%"></i></div>
+    <p class="note" id="dlTxt"></p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn pri" id="dlGo">Télécharger (120 Mo)</button>
+      <button class="btn" id="dlNon">Plus tard</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="setSheet" hidden role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="box">
     <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="setT">Réglages</h3><button class="x" id="setX" aria-label="Fermer les réglages">×</button></div>
@@ -524,10 +537,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
       <p class="note" id="testRes"></p>
     </div>
     <div class="set"><span class="sl">Analyse du tajwid (expérimental)</span>
-      <p class="note" style="margin-top:0">Le bouton « Tajwid » enregistre le verset en cours et l'envoie au moteur d'analyse de Nour : voyelles, lettres emphatiques, prolongations (madd), ghunna, qalqala. Les remarques sont des écarts probables, pas un avis de professeur.</p>
+      <p class="note" style="margin-top:0">Le bouton « Tajwid » enregistre le verset en cours et l'analyse : voyelles, lettres, prolongations (madd), ghunna, qalqala. Par défaut, l'analyse se fait <b>sur ce téléphone</b> (modèle de 120 Mo téléchargé une fois, aucun audio envoyé). Tu peux aussi indiquer l'adresse d'un moteur sur serveur (plus précis, détecte aussi l'emphase). Les remarques sont des écarts probables, pas un avis de professeur.</p>
       <p class="avis">Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).</p><p class="avis ar" lang="ar" dir="rtl">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>
-      <input id="tjUrl" class="btn" style="width:100%;justify-content:flex-start;font:inherit" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Adresse du moteur (https://…hf.space)">
-      <div class="row"><button class="btn" id="tjTest">Vérifier le moteur</button></div>
+      <input id="tjUrl" class="btn" style="width:100%;justify-content:flex-start;font:inherit" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Facultatif : adresse d'un moteur (https://…hf.space)">
+      <div class="row"><button class="btn" id="tjTest">Vérifier le moteur</button><button class="btn" id="tjDel">Supprimer le modèle du téléphone</button></div>
       <p class="note" id="tjNote"></p>
     </div>
     <details class="set"><summary>Le micro ne marche pas ?</summary>
@@ -551,7 +564,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <script>
 {
-const APP_VERSION = 'fa1620cd7e';
+const APP_VERSION = '7412e0a82a';
 /* ---------- utilitaires ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1584,7 +1597,31 @@ async function tjGr(base, nom, data, signal) {
   return res;
 }
 function tjRq(r) { return `<div class="rq"><span class="cf ${CFN[r.confiance] || 'f'}">${esc(r.confiance)}</span><span>${esc(r.message)}</span></div>` }
-function tjVisible() { $('bTaj').hidden = framed || !tjBase() || !(navigator.mediaDevices && window.MediaRecorder) }
+// sans adresse de moteur : analyse SUR L'APPAREIL (modèle téléchargé une fois, aucun audio envoyé)
+const tjLocal = () => !tjBase();
+function tjVisible() { $('bTaj').hidden = framed || !(navigator.mediaDevices && window.MediaRecorder) || (tjLocal() && (typeof WebAssembly !== 'object' || location.protocol === 'file:')) }
+let tjModP = null;
+function tjMod() { return tjModP || (tjModP = import('./tajwid/moteur.js').catch(e => { tjModP = null; throw new Error("Le moteur d'analyse n'a pas pu se charger (connexion ?).") })) }
+// premier usage : téléchargement du modèle (≈ 120 Mo), avec accord et progression
+async function tjPret() {
+  const M = await tjMod();
+  if (await M.estTelecharge()) { M.charger().catch(() => {}); return true }
+  return new Promise(ok => {
+    $('dlSheet').hidden = false; $('dlBar').style.width = '0%'; $('dlTxt').textContent = '';
+    $('dlGo').disabled = false; $('dlNon').disabled = false;
+    $('dlNon').onclick = () => { $('dlSheet').hidden = true; ok(false) };
+    $('dlGo').onclick = async () => {
+      $('dlGo').disabled = true;
+      const vu = {}, tot = M.tailleModele;
+      try {
+        await M.charger((f, r) => { vu[f] = r; const s = Object.values(vu).reduce((a, b) => a + b, 0);
+          $('dlBar').style.width = Math.min(100, s / tot * 100).toFixed(1) + '%';
+          $('dlTxt').textContent = `${(s / 1e6).toFixed(0)} Mo sur ${(tot / 1e6).toFixed(0)} Mo`; });
+        $('dlTxt').textContent = 'Modèle prêt.'; $('dlSheet').hidden = true; ok(true);
+      } catch (e) { $('dlTxt').textContent = 'Échec : ' + e.message + ' Réessaie (Wi-Fi conseillé).'; $('dlGo').disabled = false }
+    };
+  });
+}
 function tjVerse() { return st && W.length ? W[Math.min(st.pos, W.length - 1)].a : store.last.f }
 function tjMime() {
   for (const m of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']) try { if (MediaRecorder.isTypeSupported(m)) return m } catch (e) {}
@@ -1597,6 +1634,9 @@ async function tjStart() {
     $('avisOk').onclick = () => { store.tjAvis = true; save(); $('avisSheet').hidden = true; tjStart() };
     $('avisNon').onclick = () => { $('avisSheet').hidden = true };
     return;
+  }
+  if (tjLocal()) {
+    try { if (!(await tjPret())) return } catch (e) { toast(esc(e.message), 5000); return }
   }
   stopListening(); auStop(); closePop();
   const a = tjVerse();
@@ -1625,11 +1665,19 @@ async function tjStart() {
 }
 function tjStop() { if (TJ.rec && TJ.rec.state !== 'inactive') TJ.rec.stop() }
 async function tjSend(blob, a) {
-  const base = tjBase(); if (!base) return;
+  const base = tjBase();
   TJ.busy = true; $('bTaj').classList.add('busy');
-  toast(`Analyse du verset ${a}…`, 60000);
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
+  toast(`Analyse du verset ${a}…`, 120000);
+  const ctl = new AbortController(), to = base ? setTimeout(() => ctl.abort(), 150000) : 0;
   try {
+    if (!base) {   // sur l'appareil
+      const M = await tjMod();
+      const wav = await M.decoder(blob);
+      const j = await M.analyser(wav, store.last.s, a);
+      TJ.res[a] = j; TJ.blobs[a] = blob;
+      tjApply(a, j); $('toast').hidden = true; tjShow(a);
+      return;
+    }
     const ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
     let j = null;
     if (await tjKind(base, ctl.signal) === 'gradio') {
@@ -1660,6 +1708,7 @@ function tjApply(a, r) {
   r.mots.forEach((m, k) => {
     const i = idx[n1 === n2 ? k : Math.round(k * (n1 - 1) / Math.max(1, n2 - 1))];
     if (i === undefined) return;
+    if (!m.texte) m.texte = W[i].t;
     TJ.notes[i] = (TJ.notes[i] || []).concat(m.remarques);
     const c = m.statut === 'ecart' || m.statut === 'omis' ? 'tj' : m.statut === 'a_verifier' ? 'tjv' : '';
     if (c === 'tj' || (c && !TJ.cls[i])) TJ.cls[i] = c;
@@ -1670,8 +1719,8 @@ function tjShow(a) {
   const r = TJ.res[a]; if (!r) return;
   const su = Q[store.last.s - 1];
   $('tjT').textContent = TJSTAT[r.statut] || 'Analyse du tajwid';
-  $('tjSub').textContent = `${su.t}, verset ${a} · ${Math.round(r.score * 100)} % des sons conformes · analysé en ${r.temps.total_s} s`;
-  const mots = r.mots.filter(m => m.remarques.length);
+  $('tjSub').textContent = `${su.t}, verset ${a} · ${Math.round(r.score * 100)} % des sons conformes · analysé en ${r.temps.total_s} s${r.appareil === 'local' ? ' sur ce téléphone' : ''}`;
+  const mots = r.mots.filter(m => m.remarques.length && (m.statut !== 'a_verifier' || m.remarques.some(x => x.score >= 0.45)));
   const q = (r.qualite.remarques || []).map(x => `<li>${esc(x)}</li>`).join('');
   $('tjList').innerHTML = q + (mots.length ? mots.map(m => `<li><div class="tw">${esc(m.texte)}</div>${m.remarques.slice(0, 4).map(tjRq).join('')}</li>`).join('')
     : "<li>Aucun écart probable sur ce verset. Qu'Allah te facilite la suite.</li>");
@@ -1684,9 +1733,18 @@ function tjShow(a) {
 $('bTaj').onclick = () => TJ.rec ? tjStop() : tjStart();
 $('tjClose').onclick = () => { $('tjSheet').hidden = true };
 $('tjSheet').addEventListener('click', e => { if (e.target.id === 'tjSheet') $('tjSheet').hidden = true });
-$('tjUrl').addEventListener('change', e => { store.tjUrl = e.target.value.trim().replace(/\/+$/, ''); save(); tjVisible(); $('tjNote').textContent = store.tjUrl ? 'Adresse enregistrée. Le bouton « Tajwid » apparaît sous le texte.' : 'Analyse du tajwid désactivée.' });
+$('tjUrl').addEventListener('change', e => { store.tjUrl = e.target.value.trim().replace(/\/+$/, ''); save(); tjVisible(); $('tjNote').textContent = store.tjUrl ? 'Adresse enregistrée : les analyses passeront par ce moteur.' : 'Analyse sur ce téléphone (sans serveur).' });
+$('tjDel').onclick = async () => {
+  try { const M = await tjMod(); await M.effacer(); $('tjNote').textContent = 'Modèle supprimé : il sera retéléchargé à la prochaine analyse sur le téléphone.' } catch (e) { $('tjNote').textContent = e.message }
+};
 $('tjTest').onclick = async () => {
-  const base = tjBase(); if (!base) { $('tjNote').textContent = "Indique d'abord l'adresse du moteur."; return }
+  const base = tjBase();
+  if (!base) {
+    $('tjNote').textContent = 'Vérification du moteur sur le téléphone…';
+    try { const M = await tjMod(); $('tjNote').textContent = await M.estTelecharge() ? 'Analyse sur le téléphone prête (modèle déjà téléchargé).' : 'Analyse sur le téléphone : le modèle (120 Mo) sera téléchargé à la première utilisation du bouton « Tajwid ».' }
+    catch (e) { $('tjNote').textContent = e.message }
+    return;
+  }
   $('tjNote').textContent = 'Vérification…';
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
   try {
@@ -1935,7 +1993,7 @@ function setMode(m) {
 $('mRead').onclick = () => setMode('read');
 $('mHifz').onclick = () => setMode('hifz');
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closePop(); closeSheet(); $('setSheet').hidden = true; $('avisSheet').hidden = true; $('tjSheet').hidden = true; return }
+  if (e.key === 'Escape') { closePop(); closeSheet(); $('setSheet').hidden = true; $('avisSheet').hidden = true; $('dlSheet').hidden = true; $('tjSheet').hidden = true; return }
   if (e.code === 'Space' && !e.target.closest('input,textarea,select,button') && !$('v-reciter').hidden && $('sheet').hidden && $('setSheet').hidden) { e.preventDefault(); $('mic').click() }
 });
 

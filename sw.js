@@ -1,6 +1,6 @@
 // Nour : fonctionnement hors ligne.
 // La ligne CACHE est réécrite par build.py à chaque modification : ne pas la changer à la main.
-const CACHE = 'nour-fa1620cd7e';
+const CACHE = 'nour-7412e0a82a';
 const CORE = ['./', './index.html', './quran.json', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -61,6 +61,14 @@ function trFirst(req) {
   });
 }
 
+const TJCACHE = 'nourtj-1';
+function tjFirst(req) {
+  return caches.open(TJCACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+    if (res.ok) c.put(req, res.clone());
+    return res;
+  })));
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -69,6 +77,8 @@ self.addEventListener('fetch', e => {
   if (u.hostname === 'quranenc.com') { e.respondWith(trFirst(req)); return }   // traductions : gardées pour le hors-ligne
   const isFont = u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
   if (u.origin !== location.origin && !isFont) return;
+  // moteur d'analyse sur l'appareil : runtime WebAssembly et références phonétiques, gardés entre les versions
+  if (u.origin === location.origin && /\/tajwid\/(litert|ref)\//.test(u.pathname)) { e.respondWith(tjFirst(req)); return }
   const isPage = req.mode === 'navigate' || u.pathname.endsWith('.html') || u.pathname.endsWith('/');
   e.respondWith(isPage ? networkFirst(req) : cacheFirst(req));
 });

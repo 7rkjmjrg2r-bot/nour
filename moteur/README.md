@@ -87,6 +87,16 @@ pytest                     # tests ; NOUR_AUDIO_TEST=dossier pour inclure le tes
 API : `GET /sante` (modèle chargé ?), `POST /analyse` (multipart : `audio`, `sourate`, `verset`,
 optionnellement `debut`/`fin` = indices de mots). Origines autorisées : variable `NOUR_ORIGINES`.
 
+## Analyse sur l'appareil (par défaut dans Nour, sans serveur)
+
+Sans adresse de moteur dans les réglages, Nour analyse la récitation **sur le téléphone** :
+`tajwid/moteur.js` exécute le modèle `obadx/muaalem-fastconformer-base-v1` (120 Mo, téléchargé une
+fois depuis Hugging Face puis gardé sur l'appareil) avec LiteRT.js, puis applique les mêmes règles que
+ce moteur (portage JavaScript de l'alignement, de la comparaison, des détecteurs madd et voyelles, du
+rapport). Les références phonétiques des 6 236 versets (`tajwid/ref/`) sont produites par
+`outils/exporter_references.py`. Aucun audio ne quitte l'appareil. Mesures : `eval/LIMITES.md` §3.
+Le moteur serveur ci-dessous reste utile pour le détecteur d'emphase et un modèle plus grand.
+
 ## Hébergement gratuit (Space Hugging Face « ZeroGPU ») et branchement dans Nour
 
 Depuis mi-2026, Hugging Face réserve les Spaces Docker et Gradio sur processeur aux comptes payants.

@@ -1,0 +1,24 @@
+Nour - application libre et gratuite de récitation du Coran
+
+Analyse de la récitation (bouton « Tajwid ») :
+  - Modèles Quran Muaalem : obadx/muaalem-fastconformer-base-v1 (sur l'appareil) et
+    obadx/muaalem-model-v3_2 (moteur serveur, dossier moteur/), bibliothèques quran-muaalem et
+    quran-transcript. Copyright (c) 2025 obadx and contributors.
+    Quran Muaalem License (QML) 1.0 : texte intégral dans LICENCE-QML.txt.
+    tajwid/moteur.js reprend le découpage en flux de la démo « Quran Muaalem - LiteRT Streaming Demo »
+    (obadx), et les références de tajwid/ref/ sont produites avec quran-transcript (MIT).
+  - LiteRT.js (Google LLC, Apache 2.0) : tajwid/litert/.
+
+Conformément à la QML 1.0 : Nour est gratuite, sans publicité ni pistage, et affiche l'avertissement
+ci-dessous avant la première analyse puis dans « À propos ».
+
+Français :
+Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut
+commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être
+considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment
+autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).
+
+العربية:
+هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
+
+En cas de divergence, le texte arabe fait foi.

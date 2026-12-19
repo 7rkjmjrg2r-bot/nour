@@ -56,6 +56,23 @@ corpus (10 et 5 sur 4 293 groupes). Avec si peu de vraies fautes, quelques dizai
 alertes suffisent à faire chuter la précision. Ces chiffres reposent sur trop peu d'exemples pour
 être fiables ; ils ne disent pas grand-chose de l'efficacité sur des élèves qui font souvent ces fautes.
 
+### 3. Moteur sur l'appareil (Nour, sans serveur) — `appareil_lancer.js` + `appareil_qdat.py`
+
+Modèle `obadx/muaalem-fastconformer-base-v1` (FastConformer int8, 120 Mo) exécuté dans le navigateur
+par LiteRT.js, avec le même alignement, les mêmes règles et les mêmes seuils (portage en JavaScript,
+`tajwid/moteur.js`). Pas de détecteur d'emphase : les têtes « sifat » de ce modèle ne sont pas entraînées.
+
+| Test | Résultat |
+|---|---|
+| Récitants professionnels (44 versets) | 42 sans remarque, 2 fausses alertes de confiance moyenne |
+| qdat_bench, confiance ≥ 0,45 | précision 0,63, rappel 0,65, fausses alertes 2,0 % |
+| qdat_bench, ghunna / qalqala | précision 0,92 / 0,86 |
+| qdat_bench, confiance ≥ 0,75 | précision 0,70, rappel 0,52, fausses alertes 1,2 % |
+| Vitesse (ordinateur, 1 cœur) | 0,15 × la durée de l'audio ; plus lent sur téléphone |
+
+L'auteur du modèle publie ses propres résultats sur qdat_bench : ce corpus lui sert de test, mais
+nous ne pouvons pas vérifier qu'aucun enregistrement n'a servi à l'entraînement.
+
 ## Limites connues
 
 1. **Désaccord modèle / humain.** Sur qdat_bench, la transcription du modèle n'est identique à celle
@@ -82,6 +99,8 @@ alertes suffisent à faire chuter la précision. Ces chiffres reposent sur trop 
 ## Reproduire
 
 ```bash
+# moteur sur l'appareil (Nour servi sur localhost:8765, Playwright installé)
+node eval/appareil_lancer.js taches.json rapports.json && python eval/appareil_qdat.py rapports.json train.parquet
 # récitants professionnels (fichiers everyayah.com nommés Recitant_SSSVVV.mp3)
 python eval/evaluer_pros.py dossier_audio/ --sortie pros.json
 # qdat_bench (télécharger train.parquet depuis huggingface.co/datasets/obadx/qdat_bench)
